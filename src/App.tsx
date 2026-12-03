@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useMemo, useState } from 'react'
 import confetti from 'canvas-confetti'
 import {
   ArrowLeft,
@@ -16,12 +16,8 @@ import {
   Trophy,
   Video,
 } from 'lucide-react'
-import { BonusFeatures } from './components/BonusFeatures'
 import type { FeatureKey } from './components/BonusFeatures'
-import { InteractivePractice } from './components/InteractivePractice'
-import { LessonVideoStudio } from './components/LessonVideoStudio'
 import { MascotAvatar } from './components/MascotAvatar'
-import { MascotGallery } from './components/MascotGalleryModal'
 import { MODULES, TRACKS } from './data/curriculum'
 import type { ModuleItem, TrackId } from './data/curriculum'
 import { MASCOTS } from './data/mascots'
@@ -29,6 +25,19 @@ import { EMPTY_LESSON_MILESTONES, useProgress } from './hooks/useProgress'
 
 type MainTab = 'home' | 'path' | 'features' | 'mascots'
 type LessonTab = 'video' | 'notes' | 'practice'
+
+const BonusFeatures = lazy(() =>
+  import('./components/BonusFeatures').then((module) => ({ default: module.BonusFeatures }))
+)
+const InteractivePractice = lazy(() =>
+  import('./components/InteractivePractice').then((module) => ({ default: module.InteractivePractice }))
+)
+const LessonVideoStudio = lazy(() =>
+  import('./components/LessonVideoStudio').then((module) => ({ default: module.LessonVideoStudio }))
+)
+const MascotGallery = lazy(() =>
+  import('./components/MascotGalleryModal').then((module) => ({ default: module.MascotGallery }))
+)
 
 interface AppProps {
   userId: string
@@ -303,6 +312,13 @@ export function App({ userId, onSignOut }: AppProps) {
           </div>
         )}
         {/* ================= LESSON STUDIO VIEW ================= */}
+        <Suspense
+          fallback={
+            <div className="card-tactile rounded-3xl p-8 text-center text-sm font-bold text-[#5E6661]">
+              Memuat materi...
+            </div>
+          }
+        >
         {activeModule ? (
           <div className="space-y-5 animate-pop-in">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -938,6 +954,7 @@ export function App({ userId, onSignOut }: AppProps) {
             </section>
           </div>
         )}
+        </Suspense>
       </main>
 
       {/* Mastery Celebration Modal */}
