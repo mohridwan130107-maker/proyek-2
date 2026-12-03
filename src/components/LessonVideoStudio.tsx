@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ExternalLink,
   Film,
@@ -16,6 +16,7 @@ interface LessonVideoStudioProps {
   module: ModuleItem
   customVideoUrl: string
   onSaveCustomVideo: (url: string) => void
+  onWatchedEnough: () => void
 }
 
 function toYouTubeEmbed(url: string): string | null {
@@ -46,6 +47,7 @@ export const LessonVideoStudio: React.FC<LessonVideoStudioProps> = ({
   module,
   customVideoUrl,
   onSaveCustomVideo,
+  onWatchedEnough,
 }) => {
   const [mode, setMode] = useState<'studio' | 'external'>('studio')
   const [sceneIdx, setSceneIdx] = useState(0)
@@ -95,12 +97,20 @@ export const LessonVideoStudio: React.FC<LessonVideoStudioProps> = ({
   }, [scenes, sceneIdx, elapsedInScene, totalDuration])
 
   const progressPct = totalDuration > 0 ? Math.round((elapsedTotal / totalDuration) * 100) : 0
+  const completionReported = useRef(false)
   const sceneProgressPct = Math.min(
     100,
     Math.round((elapsedInScene / activeScene.durationSec) * 100)
   )
 
   const ytEmbed = useMemo(() => toYouTubeEmbed(customVideoUrl), [customVideoUrl])
+
+  useEffect(() => {
+    if (progressPct >= 80 && !completionReported.current) {
+      completionReported.current = true
+      onWatchedEnough()
+    }
+  }, [onWatchedEnough, progressPct])
 
   const handleRestart = () => {
     setSceneIdx(0)
@@ -198,11 +208,12 @@ export const LessonVideoStudio: React.FC<LessonVideoStudioProps> = ({
                   key={s.id}
                   type="button"
                   title={s.title}
+                  disabled={idx > sceneIdx}
                   onClick={() => {
                     setSceneIdx(idx)
                     setElapsedInScene(0)
                   }}
-                  className="flex-1 h-2 rounded-full bg-white/15 overflow-hidden cursor-pointer group"
+                  className="flex-1 h-2 rounded-full bg-white/15 overflow-hidden cursor-pointer group disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <div
                     className={`h-full transition-all duration-150 ${

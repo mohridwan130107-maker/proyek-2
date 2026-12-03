@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import confetti from 'canvas-confetti'
 import {
   ArrowLeft,
@@ -25,7 +25,7 @@ import { MascotGallery } from './components/MascotGalleryModal'
 import { MODULES, TRACKS } from './data/curriculum'
 import type { ModuleItem, TrackId } from './data/curriculum'
 import { MASCOTS } from './data/mascots'
-import { useProgress } from './hooks/useProgress'
+import { EMPTY_LESSON_MILESTONES, useProgress } from './hooks/useProgress'
 
 type MainTab = 'home' | 'path' | 'features' | 'mascots'
 type LessonTab = 'video' | 'notes' | 'practice'
@@ -38,10 +38,12 @@ interface AppProps {
 export function App({ userId, onSignOut }: AppProps) {
   const {
     state,
+    syncError,
     levelInfo,
     isModuleUnlocked,
     isFeatureUnlocked,
     completeModule,
+    updateLessonProgress,
     equipMascot,
     setLearnerName,
     setCustomVideoUrl,
@@ -51,7 +53,7 @@ export function App({ userId, onSignOut }: AppProps) {
   const [mainTab, setMainTab] = useState<MainTab>('home')
   const [selectedTrack, setSelectedTrack] = useState<TrackId>('word')
   const [activeModuleId, setActiveModuleId] = useState<string | null>(null)
-  const [lessonTab, setLessonTab] = useState<LessonTab>('video')
+  const [lessonTab, setLessonTab] = useState<LessonTab>('notes')
   const [activeFeature, setActiveFeature] = useState<FeatureKey>('shortcuts')
   const [lockedToast, setLockedToast] = useState<string | null>(null)
   const [shakingModuleId, setShakingModuleId] = useState<string | null>(null)
@@ -82,6 +84,20 @@ export function App({ userId, onSignOut }: AppProps) {
     [activeModuleId]
   )
 
+  const activeModuleCompleted = activeModule
+    ? state.completedModules.includes(activeModule.id)
+    : false
+  const activeLessonProgress = activeModule
+    ? activeModuleCompleted
+      ? {
+          readingCompleted: true,
+          videoCompleted: true,
+          practiceCompleted: true,
+          quizPassed: true,
+        }
+      : state.lessonProgress[activeModule.id] ?? EMPTY_LESSON_MILESTONES
+    : EMPTY_LESSON_MILESTONES
+
   const equippedMascotInfo = useMemo(
     () => MASCOTS.find((m) => m.id === state.equippedMascot) ?? MASCOTS[0],
     [state.equippedMascot]
@@ -103,8 +119,37 @@ export function App({ userId, onSignOut }: AppProps) {
     }
     setLockedToast(null)
     setActiveModuleId(mod.id)
-    setLessonTab('video')
+    if (state.completedModules.includes(mod.id)) {
+      setLessonTab('practice')
+      return
+    }
+    const progress = state.lessonProgress[mod.id] ?? EMPTY_LESSON_MILESTONES
+    setLessonTab(
+      !progress.readingCompleted
+        ? 'notes'
+        : !progress.videoCompleted
+          ? 'video'
+          : 'practice'
+    )
   }
+
+  const markVideoWatched = useCallback(() => {
+    if (activeModule) {
+      updateLessonProgress(activeModule.id, { videoCompleted: true })
+    }
+  }, [activeModule, updateLessonProgress])
+
+  const markPracticeCompleted = useCallback(() => {
+    if (activeModule) {
+      updateLessonProgress(activeModule.id, { practiceCompleted: true })
+    }
+  }, [activeModule, updateLessonProgress])
+
+  const markQuizPassed = useCallback(() => {
+    if (activeModule) {
+      updateLessonProgress(activeModule.id, { quizPassed: true })
+    }
+  }, [activeModule, updateLessonProgress])
 
   const handleMasteredModule = (mod: ModuleItem) => {
     const res = completeModule(mod.id)
@@ -249,6 +294,14 @@ export function App({ userId, onSignOut }: AppProps) {
 
       {/* Main Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+        {syncError && (
+          <div
+            role="alert"
+            className="mb-5 rounded-2xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950"
+          >
+            {syncError} Jika baru memperbarui aplikasi, jalankan instruksi migrasi di README pada Supabase SQL Editor.
+          </div>
+        )}
         {/* ================= LESSON STUDIO VIEW ================= */}
         {activeModule ? (
           <div className="space-y-5 animate-pop-in">
@@ -304,8 +357,8 @@ export function App({ userId, onSignOut }: AppProps) {
               <div className="shrink-0 flex items-center gap-3 rounded-2xl bg-[#FBF8F1] border-2 border-[#E5DEC9] px-3.5 py-2.5 max-w-xs">
                 <MascotAvatar id={state.equippedMascot} size={52} mood="happy" />
                 <p className="text-xs font-semibold text-[#1F2421] leading-snug">
-                  "{equippedMascotInfo.name}: Tonton video simulasinya dulu, lalu selesaikan praktik
-                  untuk membuka kunci modul berikutnya!"
+                  "{equippedMascotInfo.name}: Baca materinya, tonton simulasi minimal 80%, lalu
+                  tuntaskan praktik dan kuis untuk membuka modul berikutnya!"
                 </p>
               </div>
             </div>
@@ -314,9 +367,31 @@ export function App({ userId, onSignOut }: AppProps) {
             <div className="flex flex-wrap gap-2">
               {(
                 [
-                  { id: 'video', label: '1. Video Tutorial & Simulasi', icon: Video },
-                  { id: 'notes', label: '2. Ringkasan & Shortcut', icon: BookOpen },
-                  { id: 'practice', label: '3. Praktik & Uji Penguasaan', icon: PlayCircle },
+                  {
+                    id: 'notes',
+                    label: '1. Bacaan & Ringkasan',
+                    icon: BookOpen,
+                    completed: activeLessonProgress.readingCompleted,
+                    locked: false,
+                  },
+                  {
+                    id: 'video',
+                    label: '2. Video Simulasi',
+                    icon: Video,
+                    completed: activeLessonProgress.videoCompleted,
+                    locked: !activeLessonProgress.readingCompleted,
+                  },
+                  {
+                    id: 'practice',
+                    label: '3. Praktik & Kuis',
+                    icon: PlayCircle,
+                    completed:
+                      activeLessonProgress.practiceCompleted &&
+                      activeLessonProgress.quizPassed,
+                    locked:
+                      !activeLessonProgress.readingCompleted ||
+                      !activeLessonProgress.videoCompleted,
+                  },
                 ] as const
               ).map((tab) => {
                 const Icon = tab.icon
@@ -326,15 +401,19 @@ export function App({ userId, onSignOut }: AppProps) {
                     key={tab.id}
                     type="button"
                     onClick={() => setLessonTab(tab.id)}
+                    disabled={tab.locked}
                     className={`btn-tactile px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 border-2 cursor-pointer ${
                       active
                         ? 'bg-[#1F2421] text-white border-[#1F2421]'
-                        : 'bg-white text-[#1F2421] border-[#E5DEC9] hover:border-[#C7BDA4]'
+                        : tab.locked
+                          ? 'bg-[#F3EDE0] text-[#9A9486] border-[#E5DEC9] cursor-not-allowed'
+                          : 'bg-white text-[#1F2421] border-[#E5DEC9] hover:border-[#C7BDA4]'
                     }`}
                     style={active ? { boxShadow: '0 4px 0 #000000' } : undefined}
                   >
                     <Icon className="w-4 h-4" />
                     {tab.label}
+                    {tab.completed && <CheckCircle2 className="w-4 h-4 text-emerald-500" />}
                   </button>
                 )
               })}
@@ -344,20 +423,38 @@ export function App({ userId, onSignOut }: AppProps) {
             <div className="card-tactile rounded-3xl p-5 sm:p-6">
               {lessonTab === 'video' && (
                 <div className="space-y-4">
+                  <div className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                    activeLessonProgress.videoCompleted
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                      : 'border-blue-200 bg-blue-50 text-blue-900'
+                  }`}>
+                    {activeLessonProgress.videoCompleted
+                      ? 'Video tuntas: simulasi sudah ditonton minimal 80%.'
+                      : 'Tonton Video Simulasi hingga minimal 80% untuk membuka praktik. Video YouTube eksternal bersifat tambahan dan tidak dihitung.'}
+                  </div>
                   <LessonVideoStudio
                     key={activeModule.id}
                     module={activeModule}
                     customVideoUrl={state.customVideos[activeModule.id] ?? ''}
                     onSaveCustomVideo={(url) => setCustomVideoUrl(activeModule.id, url)}
+                    onWatchedEnough={markVideoWatched}
                   />
                   <div className="flex justify-end">
                     <button
                       type="button"
                       onClick={() => setLessonTab('notes')}
-                      className="btn-tactile px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#1F2421] font-extrabold text-xs cursor-pointer"
+                      className="btn-tactile px-4 py-2 rounded-xl bg-white border-2 border-[#E5DEC9] text-[#1F2421] font-extrabold text-xs cursor-pointer"
+                    >
+                      ← Kembali ke Bacaan
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!activeLessonProgress.videoCompleted}
+                      onClick={() => setLessonTab('practice')}
+                      className="btn-tactile ml-2 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#1F2421] font-extrabold text-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       style={{ boxShadow: '0 4px 0 #D97706' }}
                     >
-                      Lanjut ke Ringkasan & Shortcut →
+                      Lanjut ke Praktik →
                     </button>
                   </div>
                 </div>
@@ -365,8 +462,11 @@ export function App({ userId, onSignOut }: AppProps) {
 
               {lessonTab === 'notes' && (
                 <div className="space-y-5">
+                  <p className="text-sm text-[#5E6661]">
+                    Baca ringkasan, tips, dan shortcut berikut sebelum melanjutkan ke video.
+                  </p>
                   <div className="rounded-2xl bg-[#FBF8F1] border-2 border-[#E5DEC9] p-5 space-y-2">
-                    <h3 className="font-display text-xl font-bold">Inti Materi</h3>
+                    <h3 className="font-display text-xl font-bold">Bacaan · Inti Materi</h3>
                     <p className="text-sm text-[#1F2421] leading-relaxed">{activeModule.summary}</p>
                   </div>
 
@@ -404,11 +504,16 @@ export function App({ userId, onSignOut }: AppProps) {
                   <div className="flex justify-end">
                     <button
                       type="button"
-                      onClick={() => setLessonTab('practice')}
-                      className="btn-tactile px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs cursor-pointer"
-                      style={{ boxShadow: '0 4px 0 #166534' }}
+                      onClick={() => {
+                        updateLessonProgress(activeModule.id, { readingCompleted: true })
+                        setLessonTab('video')
+                      }}
+                      className="btn-tactile px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#1F2421] font-extrabold text-xs cursor-pointer"
+                      style={{ boxShadow: '0 4px 0 #D97706' }}
                     >
-                      Mulai Praktik & Uji Penguasaan →
+                      {activeLessonProgress.readingCompleted
+                        ? 'Lanjut ke Video →'
+                        : 'Tandai Bacaan Selesai & Lanjut ke Video →'}
                     </button>
                   </div>
                 </div>
@@ -420,6 +525,8 @@ export function App({ userId, onSignOut }: AppProps) {
                   module={activeModule}
                   alreadyCompleted={state.completedModules.includes(activeModule.id)}
                   onMastered={() => handleMasteredModule(activeModule)}
+                  onPracticeCompleted={markPracticeCompleted}
+                  onQuizPassed={markQuizPassed}
                 />
               )}
             </div>
@@ -721,6 +828,19 @@ export function App({ userId, onSignOut }: AppProps) {
                     const unlocked = isModuleUnlocked(mod.id)
                     const done = state.completedModules.includes(mod.id)
                     const isNextUp = unlocked && !done
+                    const progress = state.lessonProgress[mod.id] ?? EMPTY_LESSON_MILESTONES
+                    const inProgress =
+                      progress.readingCompleted ||
+                      progress.videoCompleted ||
+                      progress.practiceCompleted ||
+                      progress.quizPassed
+                    const status = done
+                      ? 'Lulus'
+                      : !unlocked
+                        ? 'Terkunci'
+                        : inProgress
+                          ? 'Berjalan'
+                          : 'Terbuka'
                     const offsetClass =
                       idx % 3 === 1
                         ? 'sm:translate-x-8'
@@ -790,7 +910,7 @@ export function App({ userId, onSignOut }: AppProps) {
                               </h3>
                               <p className="text-xs text-[#5E6661] line-clamp-1 mt-0.5">
                                 {unlocked
-                                  ? 'Termasuk Video Simulasi + Praktik Interaktif'
+                                  ? `Status: ${status} · Bacaan, Video, Praktik & Kuis`
                                   : `Terkunci · Kuasai Tahap ${mod.order - 1} dulu`}
                               </p>
                             </div>
@@ -806,7 +926,7 @@ export function App({ userId, onSignOut }: AppProps) {
                                     : 'bg-[#E5DEC9] text-[#5E6661]'
                               }`}
                             >
-                              {done ? 'Ulangi' : unlocked ? 'Pelajari' : 'Terkunci'}
+                              {done ? 'Ulangi' : !unlocked ? 'Terkunci' : inProgress ? 'Lanjutkan' : 'Pelajari'}
                             </span>
                           </div>
                         </div>

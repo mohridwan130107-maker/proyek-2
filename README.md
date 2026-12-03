@@ -17,6 +17,17 @@ Jika pesan `email rate limit exceeded` muncul:
 4. Jangan coba buat akun berulang untuk nama yang sama.
 5. Jika Supabase masih membatasi pengiriman email, tunggu batas rate-limit reset atau gunakan SMTP khusus sebelum rilis publik.
 
+### Memperbarui skema progres pelajaran
+
+Jika skema Supabase sudah pernah dijalankan sebelumnya, jalankan perintah berikut di **SQL Editor** untuk menyimpan status bacaan, video, praktik, dan kuis:
+
+```sql
+alter table public.progress
+add column if not exists lesson_progress jsonb not null default '{}';
+```
+
+Jika membuat database baru, kolom ini sudah termasuk di `supabase/schema.sql`.
+
 Konfigurasi client berada di `.env`:
 
 ```text

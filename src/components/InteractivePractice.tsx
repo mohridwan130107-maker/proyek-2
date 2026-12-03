@@ -1,10 +1,12 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Play, RotateCcw, Sparkles, XCircle } from 'lucide-react'
 import type { ModuleItem, QuizQuestion } from '../data/curriculum'
 
 interface InteractivePracticeProps {
   module: ModuleItem
   onMastered: () => void
+  onPracticeCompleted: () => void
+  onQuizPassed: () => void
   alreadyCompleted: boolean
 }
 
@@ -26,6 +28,8 @@ function pickQuizQuestions(questions: QuizQuestion[], limit = 10): QuizQuestion[
 export const InteractivePractice: React.FC<InteractivePracticeProps> = ({
   module,
   onMastered,
+  onPracticeCompleted,
+  onQuizPassed,
   alreadyCompleted,
 }) => {
   const [quizQuestions] = useState(() => pickQuizQuestions(module.questions))
@@ -100,11 +104,24 @@ export const InteractivePractice: React.FC<InteractivePracticeProps> = ({
 
   const canClaimMastery = labPassed && submitted && quizPassed
 
+  useEffect(() => {
+    if (labPassed) onPracticeCompleted()
+  }, [labPassed, onPracticeCompleted])
+
+  useEffect(() => {
+    if (submitted && quizPassed) onQuizPassed()
+  }, [onQuizPassed, quizPassed, submitted])
+
   const handleCheckAll = () => {
     setSubmitted(true)
     if (labPassed && quizPassed) {
       onMastered()
     }
+  }
+
+  const handleRetryQuiz = () => {
+    setSelectedAnswers({})
+    setSubmitted(false)
   }
 
   const handleReset = () => {
@@ -377,7 +394,11 @@ export const InteractivePractice: React.FC<InteractivePracticeProps> = ({
           Langkah 2 · Kuis (Nilai minimal 80% untuk lulus)
         </span>
 
-        {quizQuestions.map((q, qIdx) => {
+        {!labPassed ? (
+          <div className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-3 text-xs font-semibold text-blue-900">
+            Selesaikan seluruh checklist praktik terlebih dahulu. Kuis akan terbuka setelah praktik tuntas.
+          </div>
+        ) : quizQuestions.map((q, qIdx) => {
           const picked = selectedAnswers[q.id]
           const isCorrect = picked === q.correctIndex
           return (
@@ -401,6 +422,7 @@ export const InteractivePractice: React.FC<InteractivePracticeProps> = ({
                     <button
                       key={opt}
                       type="button"
+                      disabled={!labPassed}
                       onClick={() => {
                         setSubmitted(false)
                         setSelectedAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
@@ -433,11 +455,20 @@ export const InteractivePractice: React.FC<InteractivePracticeProps> = ({
           )
         })}
 
-        {submitted && (!labPassed || !quizPassed) && (
+        {submitted && !quizPassed && (
           <div className="rounded-xl bg-amber-50 border border-amber-300 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
-            {!labPassed
-              ? 'Selesaikan Praktik Langsung di Langkah 1 terlebih dahulu sebelum membuka modul berikutnya!'
-              : 'Masih ada jawaban kuis yang perlu diperbaiki. Cek penjelasan di atas lalu coba lagi!'}
+            Nilai kuis belum mencapai 80%. Cek penjelasan, lalu coba lagi.
+          </div>
+        )}
+
+        {submitted && (
+          <div className={`rounded-xl px-3.5 py-2.5 text-xs font-extrabold ${
+            quizPassed
+              ? 'bg-emerald-50 border border-emerald-300 text-emerald-900'
+              : 'bg-rose-50 border border-rose-300 text-rose-900'
+          }`}>
+            Nilai: {correctCount}/{quizQuestions.length} ({Math.round((correctCount / quizQuestions.length) * 100)}%)
+            {quizPassed ? ' · Lulus' : ' · Belum lulus'}
           </div>
         )}
 
@@ -451,9 +482,20 @@ export const InteractivePractice: React.FC<InteractivePracticeProps> = ({
             Ulangi Latihan
           </button>
 
+          {submitted && !quizPassed && (
+            <button
+              type="button"
+              onClick={handleRetryQuiz}
+              className="text-xs font-bold text-blue-700 hover:text-blue-900 inline-flex items-center gap-1 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Coba Kuis Lagi
+            </button>
+          )}
+
           <button
             type="button"
-            disabled={!allQuestionsAnswered}
+            disabled={!labPassed || !allQuestionsAnswered}
             onClick={handleCheckAll}
             className={`btn-tactile px-5 py-2.5 rounded-xl font-extrabold text-sm inline-flex items-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
               canClaimMastery || alreadyCompleted

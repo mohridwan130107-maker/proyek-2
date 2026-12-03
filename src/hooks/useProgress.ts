@@ -11,9 +11,24 @@ export interface ProgressState {
   todayXp: number
   dailyGoalXp: number
   completedModules: string[]
+  lessonProgress: Record<string, LessonMilestones>
   equippedMascot: MascotId
   activeDays: string[] // YYYY-MM-DD
   customVideos: Record<string, string>
+}
+
+export interface LessonMilestones {
+  readingCompleted: boolean
+  videoCompleted: boolean
+  practiceCompleted: boolean
+  quizPassed: boolean
+}
+
+export const EMPTY_LESSON_MILESTONES: LessonMilestones = {
+  readingCompleted: false,
+  videoCompleted: false,
+  practiceCompleted: false,
+  quizPassed: false,
 }
 
 const STORAGE_KEY = 'lokakarya_progress_v1'
@@ -39,6 +54,7 @@ const DEFAULT_STATE: ProgressState = {
   todayXp: 0,
   dailyGoalXp: 70,
   completedModules: [],
+  lessonProgress: {},
   equippedMascot: 'pena',
   activeDays: [],
   customVideos: {},
@@ -47,6 +63,7 @@ const DEFAULT_STATE: ProgressState = {
 export function useProgress(userId?: string) {
   const storageKey = userId ? `${STORAGE_KEY}_${userId}` : STORAGE_KEY
   const [remoteLoaded, setRemoteLoaded] = useState(!userId)
+  const [syncError, setSyncError] = useState<string | null>(null)
 
   const [state, setState] = useState<ProgressState>(() => {
     try {
@@ -86,7 +103,7 @@ export function useProgress(userId?: string) {
     let cancelled = false
 
     const loadRemote = async () => {
-      const [{ data: profile }, { data: progress }] = await Promise.all([
+      const [{ data: profile, error: profileError }, { data: progress, error: progressError }] = await Promise.all([
         supabase
           .from('profiles')
           .select('learner_name,equipped_mascot')
@@ -94,12 +111,20 @@ export function useProgress(userId?: string) {
           .maybeSingle(),
         supabase
           .from('progress')
-          .select('xp,streak,last_active_date,today_xp,daily_goal_xp,completed_modules,active_days,custom_videos')
+          .select('xp,streak,last_active_date,today_xp,daily_goal_xp,completed_modules,lesson_progress,active_days,custom_videos')
           .eq('user_id', userId)
           .maybeSingle(),
       ])
 
       if (cancelled) return
+
+      if (profileError || progressError) {
+        setSyncError(
+          'Progres cloud gagal dimuat. Periksa koneksi Supabase dan pastikan skema progres pelajaran sudah diperbarui.'
+        )
+      } else {
+        setSyncError(null)
+      }
 
       if (profile || progress) {
         setState((previous) => {
@@ -119,6 +144,7 @@ export function useProgress(userId?: string) {
             todayXp: isSameDay ? (progress?.today_xp ?? 0) : 0,
             dailyGoalXp: progress?.daily_goal_xp ?? previous.dailyGoalXp,
             completedModules: progress?.completed_modules ?? previous.completedModules,
+            lessonProgress: (progress?.lesson_progress as Record<string, LessonMilestones> | null) ?? previous.lessonProgress,
             activeDays: progress?.active_days ?? previous.activeDays,
             customVideos: (progress?.custom_videos as Record<string, string> | null) ?? previous.customVideos,
           }
@@ -138,7 +164,7 @@ export function useProgress(userId?: string) {
     if (!userId || !remoteLoaded) return
 
     const syncRemote = async () => {
-      await Promise.all([
+      const results = await Promise.all([
         supabase
           .from('profiles')
           .update({
@@ -156,10 +182,18 @@ export function useProgress(userId?: string) {
             today_xp: state.todayXp,
             daily_goal_xp: state.dailyGoalXp,
             completed_modules: state.completedModules,
+            lesson_progress: state.lessonProgress,
             active_days: state.activeDays,
             custom_videos: state.customVideos,
           }, { onConflict: 'user_id' }),
       ])
+      if (results.some((result) => result.error)) {
+        setSyncError(
+          'Progres tersimpan di perangkat ini, tetapi gagal disinkronkan ke cloud. Periksa konfigurasi Supabase.'
+        )
+      } else {
+        setSyncError(null)
+      }
     }
 
     void syncRemote()
@@ -242,6 +276,31 @@ export function useProgress(userId?: string) {
     return result
   }, [])
 
+  const updateLessonProgress = useCallback(
+    (moduleId: string, updates: Partial<LessonMilestones>) => {
+      setState((previous) => {
+        const current = previous.lessonProgress[moduleId] ?? EMPTY_LESSON_MILESTONES
+        const next = { ...current, ...updates }
+        if (
+          current.readingCompleted === next.readingCompleted &&
+          current.videoCompleted === next.videoCompleted &&
+          current.practiceCompleted === next.practiceCompleted &&
+          current.quizPassed === next.quizPassed
+        ) {
+          return previous
+        }
+        return {
+          ...previous,
+          lessonProgress: {
+            ...previous.lessonProgress,
+            [moduleId]: next,
+          },
+        }
+      })
+    },
+    []
+  )
+
   const equipMascot = useCallback((mascotId: MascotId) => {
     setState((prev) => ({ ...prev, equippedMascot: mascotId }))
   }, [])
@@ -266,10 +325,12 @@ export function useProgress(userId?: string) {
 
   return {
     state,
+    syncError,
     levelInfo,
     isModuleUnlocked,
     isFeatureUnlocked,
     completeModule,
+    updateLessonProgress,
     equipMascot,
     setLearnerName,
     setCustomVideoUrl,
