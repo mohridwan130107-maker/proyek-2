@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-paper: #fbf8f1;
+    --bg-card: #ffffff;
+    --ink-main: #1f2421;
+    --ink-muted: #5e6661;
+    --line-warm: #e7dfd0;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-paper);
+    color: var(--ink-main);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-image: radial-gradient(#dfd6c5 1.15px, transparent 1.15px);
+    background-size: 24px 24px;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-display {
+  font-family: 'Fraunces', Georgia, serif;
+}
+
+.font-mono-code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* Tactile paper-craft chunky cards and buttons */
+.card-tactile {
+  background: #ffffff;
+  border: 2px solid #e7dfd0;
+  box-shadow: 0 4px 0 #e7dfd0;
+}
+
+.btn-tactile {
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 120ms ease;
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 currentColor !important;
+}
+
+/* Organic animations */
+@keyframes float-gentle {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(1.2deg);
+  }
+}
+
+@keyframes flame-dance {
+  0%, 100% {
+    transform: scale(1) rotate(-2deg);
+  }
+  33% {
+    transform: scale(1.06, 0.96) rotate(2deg);
+  }
+  66% {
+    transform: scale(0.96, 1.07) rotate(-1deg);
+  }
+}
+
+@keyframes blink-eyes {
+  0%, 46%, 50%, 96%, 100% {
+    transform: scaleY(1);
+  }
+  48%, 98% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes wave-arm {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+
+@keyframes shake-lock {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px) rotate(-4deg);
+  }
+  40% {
+    transform: translateX(6px) rotate(4deg);
+  }
+  60% {
+    transform: translateX(-4px) rotate(-2deg);
+  }
+  80% {
+    transform: translateX(4px) rotate(2deg);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-float-gentle {
+  animation: float-gentle 3.4s ease-in-out infinite;
+}
+
+.animate-flame {
+  transform-origin: center bottom;
+  animation: flame-dance 1.5s ease-in-out infinite;
+}
+
+.animate-blink {
+  transform-origin: center;
+  animation: blink-eyes 4.5s ease-in-out infinite;
+}
+
+.animate-wave {
+  transform-origin: 70% 70%;
+  animation: wave-arm 2.2s ease-in-out infinite;
+}
+
+.animate-shake-lock {
+  animation: shake-lock 0.42s ease-in-out;
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+.animate-pop-in {
+  animation: pop-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
