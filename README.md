@@ -24,9 +24,14 @@ Jika skema Supabase sudah pernah dijalankan sebelumnya, jalankan perintah beriku
 ```sql
 alter table public.progress
 add column if not exists lesson_progress jsonb not null default '{}';
+
+drop policy if exists "Users can insert their own progress" on public.progress;
+create policy "Users can insert their own progress"
+on public.progress for insert
+with check (auth.uid() = user_id);
 ```
 
-Jika membuat database baru, kolom ini sudah termasuk di `supabase/schema.sql`.
+Kebijakan insert diperlukan karena aplikasi menyinkronkan progres menggunakan `upsert`. Jika membuat database baru, kolom dan kebijakan ini sudah termasuk di `supabase/schema.sql`.
 
 Konfigurasi client berada di `.env`:
 

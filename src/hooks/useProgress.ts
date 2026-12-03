@@ -60,6 +60,23 @@ const DEFAULT_STATE: ProgressState = {
   customVideos: {},
 }
 
+function mergeLessonProgress(
+  local: Record<string, LessonMilestones>,
+  remote: Record<string, LessonMilestones> | null | undefined
+): Record<string, LessonMilestones> {
+  const merged = { ...local }
+  for (const [moduleId, remoteMilestones] of Object.entries(remote ?? {})) {
+    const localMilestones = merged[moduleId] ?? EMPTY_LESSON_MILESTONES
+    merged[moduleId] = {
+      readingCompleted: localMilestones.readingCompleted || remoteMilestones.readingCompleted,
+      videoCompleted: localMilestones.videoCompleted || remoteMilestones.videoCompleted,
+      practiceCompleted: localMilestones.practiceCompleted || remoteMilestones.practiceCompleted,
+      quizPassed: localMilestones.quizPassed || remoteMilestones.quizPassed,
+    }
+  }
+  return merged
+}
+
 export function useProgress(userId?: string) {
   const storageKey = userId ? `${STORAGE_KEY}_${userId}` : STORAGE_KEY
   const [remoteLoaded, setRemoteLoaded] = useState(!userId)
@@ -144,7 +161,10 @@ export function useProgress(userId?: string) {
             todayXp: isSameDay ? (progress?.today_xp ?? 0) : 0,
             dailyGoalXp: progress?.daily_goal_xp ?? previous.dailyGoalXp,
             completedModules: progress?.completed_modules ?? previous.completedModules,
-            lessonProgress: (progress?.lesson_progress as Record<string, LessonMilestones> | null) ?? previous.lessonProgress,
+            lessonProgress: mergeLessonProgress(
+              previous.lessonProgress,
+              progress?.lesson_progress as Record<string, LessonMilestones> | null
+            ),
             activeDays: progress?.active_days ?? previous.activeDays,
             customVideos: (progress?.custom_videos as Record<string, string> | null) ?? previous.customVideos,
           }
