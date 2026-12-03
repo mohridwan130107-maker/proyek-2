@@ -652,9 +652,9 @@ export function App({ userId, onSignOut }: AppProps) {
           </div>
         ) : (
           /* ================= MAIN SKILL PATH VIEW ================= */
-          <div className="grid lg:grid-cols-12 gap-6 items-start animate-pop-in">
+          <div className="grid min-w-0 lg:grid-cols-12 gap-6 items-start animate-pop-in">
             {/* Left Column: Track Selector & Daily Flame Card */}
-            <aside className="lg:col-span-4 space-y-4">
+            <aside className="min-w-0 w-full lg:col-span-4 space-y-4">
               {/* Learner Card with Mascot */}
               <div className="card-tactile rounded-3xl p-5 space-y-4">
                 <div className="flex items-center gap-3.5">
@@ -689,7 +689,7 @@ export function App({ userId, onSignOut }: AppProps) {
                           setNameDraft(state.learnerName)
                           setEditingName(true)
                         }}
-                        className="text-left group cursor-pointer"
+                        className="w-full min-w-0 text-left group cursor-pointer"
                         title="Klik untuk ubah nama"
                       >
                         <div className="font-display text-xl font-bold truncate group-hover:underline">
@@ -809,7 +809,7 @@ export function App({ userId, onSignOut }: AppProps) {
             </aside>
 
             {/* Right Column: Winding Skill Path */}
-            <section className="lg:col-span-8 space-y-5">
+            <section className="min-w-0 w-full lg:col-span-8 space-y-5">
               {/* Track Banner */}
               <div
                 className={`rounded-3xl border-2 p-5 sm:p-6 ${trackMeta.bgSoft} ${trackMeta.borderSoft} flex flex-col sm:flex-row sm:items-center justify-between gap-4`}
@@ -838,9 +838,9 @@ export function App({ userId, onSignOut }: AppProps) {
                 </div>
               )}
 
-              {/* Winding Skill Path Nodes */}
-              <div className="card-tactile rounded-3xl p-6 sm:p-8 relative overflow-hidden">
-                <div className="space-y-6 max-w-xl mx-auto">
+              {/* Learning Path Nodes */}
+              <div className="card-tactile rounded-3xl p-4 sm:p-8 relative overflow-hidden">
+                <div className="max-w-2xl mx-auto">
                   {trackModules.map((mod, idx) => {
                     const unlocked = isModuleUnlocked(mod.id)
                     const done = state.completedModules.includes(mod.id)
@@ -858,17 +858,10 @@ export function App({ userId, onSignOut }: AppProps) {
                         : inProgress
                           ? 'Berjalan'
                           : 'Terbuka'
-                    const offsetClass =
-                      idx % 3 === 1
-                        ? 'sm:translate-x-8'
-                        : idx % 3 === 2
-                          ? 'sm:-translate-x-8'
-                          : ''
-
                     return (
                       <div key={mod.id} className="relative">
                         {idx > 0 && (
-                          <div className="h-6 w-0.5 border-l-2 border-dashed border-[#D6CDB8] mx-auto -mt-6 mb-0" />
+                          <div className="h-5 w-0.5 border-l-2 border-dashed border-[#D6CDB8] mx-auto" />
                         )}
 
                         <div
@@ -878,7 +871,7 @@ export function App({ userId, onSignOut }: AppProps) {
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') handleOpenModule(mod)
                           }}
-                          className={`relative rounded-3xl border-2 p-4 sm:p-5 transition cursor-pointer flex items-center justify-between gap-4 ${offsetClass} ${
+                          className={`relative w-full rounded-3xl border-2 p-4 sm:p-5 transition cursor-pointer flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
                             shakingModuleId === mod.id ? 'animate-shake-lock' : ''
                           } ${
                             done
@@ -888,7 +881,7 @@ export function App({ userId, onSignOut }: AppProps) {
                                 : 'bg-[#F3EDE0]/80 border-[#D6CDB8] opacity-85 hover:opacity-100'
                           }`}
                         >
-                          <div className="flex items-center gap-4 min-w-0">
+                          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
                             {/* Node Circle */}
                             <div className="relative shrink-0">
                               {isNextUp && (
@@ -933,7 +926,7 @@ export function App({ userId, onSignOut }: AppProps) {
                             </div>
                           </div>
 
-                          <div className="shrink-0">
+                          <div className="flex shrink-0 justify-end sm:justify-start">
                             <span
                               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold ${
                                 done
