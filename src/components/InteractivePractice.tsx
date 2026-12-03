@@ -113,8 +113,11 @@ export const InteractivePractice: React.FC<InteractivePracticeProps> = ({
   }, [onQuizPassed, quizPassed, submitted])
 
   const handleCheckAll = () => {
-    setSubmitted(true)
-    if (labPassed && quizPassed) {
+    if (!submitted) {
+      setSubmitted(true)
+      return
+    }
+    if (canClaimMastery) {
       onMastered()
     }
   }
@@ -495,23 +498,31 @@ export const InteractivePractice: React.FC<InteractivePracticeProps> = ({
 
           <button
             type="button"
-            disabled={!labPassed || !allQuestionsAnswered}
+            disabled={
+              !labPassed ||
+              !allQuestionsAnswered ||
+              (submitted && !quizPassed)
+            }
             onClick={handleCheckAll}
             className={`btn-tactile px-5 py-2.5 rounded-xl font-extrabold text-sm inline-flex items-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
-              canClaimMastery || alreadyCompleted
+              canClaimMastery
                 ? 'bg-emerald-600 text-white'
                 : 'bg-[#1F2421] text-white'
             }`}
             style={{
-              boxShadow: canClaimMastery || alreadyCompleted
+              boxShadow: canClaimMastery
                 ? '0 4px 0 #166534'
                 : '0 4px 0 #000000',
             }}
           >
             <Play className="w-4 h-4" />
-            {alreadyCompleted
-              ? 'Latihan Ulang (+20 XP)'
-              : `Klaim Penguasaan (+${module.xpReward} XP)`}
+            {!submitted
+              ? 'Periksa Nilai Kuis'
+              : quizPassed
+                ? alreadyCompleted
+                  ? 'Klaim XP Ulang (+20 XP)'
+                  : `Klaim Penguasaan (+${module.xpReward} XP)`
+                : 'Nilai Belum Mencapai 80%'}
           </button>
         </div>
       </div>
