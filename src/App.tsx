@@ -188,7 +188,7 @@ export function App({ userId, onSignOut }: AppProps) {
     <div className="min-h-screen flex flex-col text-[#1F2421]">
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-30 bg-[#FBF8F1]/92 backdrop-blur-md border-b-2 border-[#E7DFD0]">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto w-full px-4 py-3 grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-3 md:flex md:justify-between">
           {/* Brand */}
           <button
             type="button"
@@ -196,7 +196,7 @@ export function App({ userId, onSignOut }: AppProps) {
               setActiveModuleId(null)
               setMainTab('path')
             }}
-            className="flex items-center gap-2.5 text-left cursor-pointer group"
+            className="order-1 flex min-w-0 items-center gap-2.5 text-left cursor-pointer group"
           >
             <div className="w-10 h-10 rounded-2xl bg-[#1F2421] text-amber-300 flex items-center justify-center shadow-[0_3px_0_#000000] group-hover:rotate-[-4deg] transition">
               <Sparkles className="w-5 h-5" />
@@ -210,13 +210,13 @@ export function App({ userId, onSignOut }: AppProps) {
           </button>
 
           {/* Main Tabs */}
-          <nav className="flex flex-wrap items-center justify-center gap-1.5 bg-[#EFE8D8] p-1 rounded-2xl border border-[#DFD6C2] max-w-full">
+          <nav aria-label="Navigasi utama" className="scrollbar-none order-3 col-span-1 flex w-full min-w-0 max-w-full flex-nowrap items-center justify-start gap-1.5 overflow-x-auto rounded-2xl border border-[#DFD6C2] bg-[#EFE8D8] p-1 sm:col-span-2 md:order-2 md:col-span-1 md:w-auto md:overflow-visible">
             {(
               [
-                { id: 'home', label: 'Depan', icon: Sparkles },
-                { id: 'path', label: 'Peta Belajar', icon: Compass },
-                { id: 'features', label: 'Fitur Bertahap', icon: Layers },
-                { id: 'mascots', label: 'Maskot', icon: Trophy },
+                { id: 'home', label: 'Depan', shortLabel: 'Depan', icon: Sparkles },
+                { id: 'path', label: 'Peta Belajar', shortLabel: 'Peta', icon: Compass },
+                { id: 'features', label: 'Fitur Bertahap', shortLabel: 'Fitur', icon: Layers },
+                { id: 'mascots', label: 'Maskot', shortLabel: 'Maskot', icon: Trophy },
               ] as const
             ).map((t) => {
               const Icon = t.icon
@@ -229,21 +229,22 @@ export function App({ userId, onSignOut }: AppProps) {
                     setActiveModuleId(null)
                     setMainTab(t.id)
                   }}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition ${
+                  className={`shrink-0 px-2.5 py-1.5 text-[11px] sm:px-3.5 sm:text-xs rounded-xl font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition ${
                     active
                       ? 'bg-white text-[#1F2421] shadow-sm'
                       : 'text-[#5E6661] hover:text-[#1F2421]'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{t.label}</span>
+                  <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                  <span className="sm:hidden">{t.shortLabel}</span>
+                  <span className="hidden sm:inline">{t.label}</span>
                 </button>
               )
             })}
           </nav>
 
           {/* Status Pills: Flame Streak & Equipped Mascot + Level */}
-          <div className="flex items-center gap-2.5">
+          <div className="order-2 flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-end sm:gap-2.5 md:order-3">
             {/* Streak Flame */}
             <div
               title={`Target harian: ${state.todayXp}/${state.dailyGoalXp} XP`}
@@ -260,7 +261,7 @@ export function App({ userId, onSignOut }: AppProps) {
               />
               <div className="leading-tight">
                 <div className="text-xs font-extrabold">{state.streak} Hari Api</div>
-                <div className="text-[10px] font-semibold opacity-80">
+                <div className="hidden text-[10px] font-semibold opacity-80 sm:block">
                   Hari ini {state.todayXp}/{state.dailyGoalXp} XP
                 </div>
               </div>

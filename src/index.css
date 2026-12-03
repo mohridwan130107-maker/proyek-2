@@ -7,6 +7,7 @@
     --ink-main: #1f2421;
     --ink-muted: #5e6661;
     --line-warm: #e7dfd0;
+    color-scheme: light;
   }
 
   * {
@@ -15,12 +16,33 @@
 
   body {
     margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
     background-color: var(--bg-paper);
     color: var(--ink-main);
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    background-image: radial-gradient(#dfd6c5 1.15px, transparent 1.15px);
-    background-size: 24px 24px;
+    background-image:
+      radial-gradient(ellipse at 50% 0, rgba(255, 255, 255, 0.9), transparent 62%),
+      radial-gradient(rgba(185, 165, 130, 0.25) 0.8px, transparent 0.8px);
+    background-size: auto, 28px 28px;
+    background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 3px solid #f59e0b;
+    outline-offset: 3px;
+  }
+
+  #root {
+    min-height: 100vh;
   }
 }
 
@@ -30,6 +52,14 @@
 
 .font-mono-code {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 /* Tactile paper-craft chunky cards and buttons */
